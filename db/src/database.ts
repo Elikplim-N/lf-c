@@ -278,7 +278,8 @@ export async function initDb(): Promise<void> {
       id INTEGER PRIMARY KEY CHECK (id = 1),
       cutoff_time TEXT DEFAULT '08:30',
       vehicle_types TEXT DEFAULT '["Bus", "Sprinter", "Taxi", "Private"]',
-      headcount_approval_required INTEGER DEFAULT 1
+      headcount_approval_required INTEGER DEFAULT 1,
+      area1_bussing_enabled INTEGER DEFAULT 1
     );
 
     CREATE TABLE IF NOT EXISTS lfc_demo_counter_invites (
@@ -313,7 +314,9 @@ export async function initDb(): Promise<void> {
     ALTER TABLE lfc_demo_members ADD COLUMN IF NOT EXISTS creative_art_id TEXT;
     ALTER TABLE lfc_demo_members ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'committed';
     ALTER TABLE lfc_demo_members ADD COLUMN IF NOT EXISTS photo_url TEXT;
+    ALTER TABLE lfc_demo_arrivals_config ADD COLUMN IF NOT EXISTS area1_bussing_enabled INTEGER DEFAULT 1;
   `);
+
 
   // Seed standard data if not seeded already
   const userCount = await get<{ count: string | number }>("SELECT COUNT(*) as count FROM lfc_demo_users");

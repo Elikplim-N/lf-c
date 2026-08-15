@@ -249,9 +249,14 @@ export async function POST(
       }
       
       const unit = await get("SELECT * FROM lfc_demo_units WHERE id = ?", [unitId]);
-      if (!unit || unit.type !== 'schacenta') {
-        return NextResponse.json({ error: 'Only Area 2 Schacentas can submit on-the-way vehicle reports.' }, { status: 400 });
+      const config = await get("SELECT * FROM lfc_demo_arrivals_config WHERE id = 1");
+      const area1BussingEnabled = config ? Boolean(config.area1_bussing_enabled ?? 1) : true;
+      const canSubmitBussing = unit && (unit.type === 'schacenta' || (unit.type === 'fellowship' && area1BussingEnabled));
+
+      if (!canSubmitBussing) {
+        return NextResponse.json({ error: 'On-the-way vehicle reports are disabled for this unit.' }, { status: 400 });
       }
+
 
       if (!file) {
         return NextResponse.json({ error: 'Vehicle picture is required.' }, { status: 400 });

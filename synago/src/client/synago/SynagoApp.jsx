@@ -315,7 +315,11 @@ export function SynagoDashboard({ view = 'dashboard' }) {
     }
   }
 
+  const area1BussingEnabled = data?.config ? Boolean(data.config.area1_bussing_enabled ?? 1) : true;
   const isSchacenta = currentUnit && currentUnit.type === 'schacenta';
+  const isFellowship = currentUnit && currentUnit.type === 'fellowship';
+  const showsBussing = isSchacenta || (isFellowship && area1BussingEnabled);
+
   const vehicles = premobSubmitted ? data.vehicles || [] : [];
   const totalHeadcount = vehicles.reduce((sum, v) => sum + v.headcount, 0);
 
@@ -391,7 +395,7 @@ export function SynagoDashboard({ view = 'dashboard' }) {
                     value={members ? members.length : '-'}
                     accent="#ff7a00"
                   />
-                  {isSchacenta && (
+                  {showsBussing && (
                     <>
                       <StatCard label="Vehicles Logged" value={vehicles.length} accent="#ff7a00" />
                       <StatCard label="Self-Reported Count" value={totalHeadcount} accent="#ff7a00" />
@@ -403,7 +407,7 @@ export function SynagoDashboard({ view = 'dashboard' }) {
                   <h3 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Saturday Arrivals</h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--muted-foreground)', marginBottom: '1.25rem' }}>
                     Upload a photo before <strong>{cutoffTime}</strong>
-                    {isSchacenta ? ', log vehicles' : ''}, then a Counter verifies the headcount.
+                    {showsBussing ? ', log vehicles' : ''}, then a Counter verifies the headcount.
                   </p>
                   <button className="btn btn-synago btn-sm" onClick={() => navTo('arrivals')}>
                     Go to Arrivals
@@ -455,27 +459,28 @@ export function SynagoDashboard({ view = 'dashboard' }) {
                   )}
                 </div>
 
-                {/* Step 2: On-the-way (Bussing) — Area 2 only */}
-                <div className={`glass dashboard-panel ritual-step${isSchacenta ? ' active' : ''}`}>
+                {/* Step 2: On-the-way (Bussing) */}
+                <div className={`glass dashboard-panel ritual-step${showsBussing ? ' active' : ''}`}>
                   <div className="ritual-step-num">2</div>
                   <div className="ritual-step-title">
                     On-the-way Bussing
-                    {isSchacenta && arrivalsData && (
+                    {showsBussing && arrivalsData && (
                       <span className="badge badge-info" style={{ marginLeft: 'auto' }}>
                         {vehicles.length} Vehicles
                       </span>
                     )}
                   </div>
 
-                  {!isSchacenta ? (
+                  {!showsBussing ? (
                     <p style={{ fontSize: '0.85rem', color: 'var(--muted-foreground)' }}>
-                      Only required for Area 2 Schacentas.
+                      On-the-way bussing reports are currently disabled for Area 1 Fellowships.
                     </p>
                   ) : (
                     <>
                       <p style={{ fontSize: '0.85rem', color: 'var(--muted-foreground)', marginBottom: '1.25rem' }}>
-                        Add a photo and headcount per vehicle.
+                        Add a photo and headcount per vehicle {isFellowship ? '(Area 1 Fellowship Bussing Active)' : ''}.
                       </p>
+
 
                       <div style={{ marginBottom: '1.5rem' }}>
                         {vehicles.length === 0 ? (

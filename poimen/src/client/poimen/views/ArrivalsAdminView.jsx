@@ -74,6 +74,7 @@ export default function ArrivalsAdminView() {
       body: JSON.stringify({
         cutoff_time: e.target.cutoff_time.value,
         headcount_approval_required: e.target.headcount_approval_required.checked,
+        area1_bussing_enabled: e.target.area1_bussing_enabled.checked,
       }),
     });
 
@@ -84,6 +85,7 @@ export default function ArrivalsAdminView() {
       alert('Failed to update config.');
     }
   }
+
 
   async function handleInvite() {
     const res = await apiFetch('/api/arrivals/invite-counter', { method: 'POST' });
@@ -140,7 +142,7 @@ export default function ArrivalsAdminView() {
           <div className="glass" style={{ padding: '1rem', marginBottom: '2rem' }}>
             {!config && 'Loading config...'}
             {config && me && (isConfigAdmin ? (
-              <form onSubmit={handleConfigSubmit} key={`${config.cutoff_time}:${config.headcount_approval_required}`}>
+              <form onSubmit={handleConfigSubmit} key={`${config.cutoff_time}:${config.headcount_approval_required}:${config.area1_bussing_enabled}`}>
                 <div className="form-group">
                   <label className="form-label" style={{ fontSize: '0.75rem' }}>
                     Cutoff Time
@@ -165,7 +167,18 @@ export default function ArrivalsAdminView() {
                     Require headcount approval
                   </label>
                 </div>
-                <button type="submit" className="btn btn-secondary btn-sm" style={{ width: '100%' }}>
+                <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  <input
+                    type="checkbox"
+                    name="area1_bussing_enabled"
+                    id="checkArea1Bussing"
+                    defaultChecked={config.area1_bussing_enabled !== undefined ? !!config.area1_bussing_enabled : true}
+                  />
+                  <label htmlFor="checkArea1Bussing" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                    Area 1 Bussing (Allow Fellowships to log vehicles)
+                  </label>
+                </div>
+                <button type="submit" className="btn btn-secondary btn-sm" style={{ width: '100%', marginTop: '0.5rem' }}>
                   Save Configuration
                 </button>
               </form>
@@ -175,13 +188,18 @@ export default function ArrivalsAdminView() {
                   <span style={{ color: 'var(--muted-foreground)' }}>Cutoff time:</span>{' '}
                   <strong>{config.cutoff_time}</strong>
                 </div>
-                <div style={{ fontSize: '0.8rem' }}>
+                <div style={{ fontSize: '0.8rem', marginBottom: '0.5rem' }}>
                   <span style={{ color: 'var(--muted-foreground)' }}>Headcount approval:</span>{' '}
                   <strong>{config.headcount_approval_required ? 'Required' : 'Optional'}</strong>
+                </div>
+                <div style={{ fontSize: '0.8rem' }}>
+                  <span style={{ color: 'var(--muted-foreground)' }}>Area 1 Bussing:</span>{' '}
+                  <strong>{config.area1_bussing_enabled ? 'Enabled' : 'Disabled'}</strong>
                 </div>
               </>
             ))}
           </div>
+
 
           {/* Invite */}
           <h3 style={colTitleStyle}>Invite a Counter</h3>
@@ -267,7 +285,8 @@ function ApprovalCard({ item, onApprove }) {
         <span className="badge badge-warning">Missing Premob</span>
       )}
 
-      {item.unit_type === 'schacenta' && item.vehicles.length > 0 && (
+      {item.vehicles && item.vehicles.length > 0 && (
+
         <div
           style={{
             marginTop: '0.75rem',

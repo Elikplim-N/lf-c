@@ -281,13 +281,16 @@ export async function GET(
         LEFT JOIN lfc_demo_users app_user ON sa.approved_by = app_user.id
       `, [dateVal]);
 
+      const config = await get("SELECT * FROM lfc_demo_arrivals_config WHERE id = 1");
+      const area1BussingEnabled = config ? Boolean(config.area1_bussing_enabled ?? 1) : true;
+
       for (const sub of submissions) {
         if (sub.arrival_id) {
           sub.vehicles = await all("SELECT * FROM lfc_demo_saturday_vehicles WHERE arrival_id = ?", [sub.arrival_id]);
-          if (sub.unit_type === 'schacenta') {
+          if (sub.unit_type === 'schacenta' || (sub.unit_type === 'fellowship' && area1BussingEnabled && sub.vehicles.length > 0)) {
             sub.reported_headcount = sub.vehicles.reduce((sum: number, v: any) => sum + v.headcount, 0);
           } else {
-            sub.reported_headcount = 5; // Default Area 1 mock headcount
+            sub.reported_headcount = 5; // Default Area 1 mock headcount when not logging vehicles
           }
         } else {
           sub.status = 'missing';
@@ -298,6 +301,7 @@ export async function GET(
 
       return NextResponse.json(submissions);
     }
+
 
     // GET /api/arrivals/:id/named-attendance
     if (segments.length === 3 && segments[0] === 'arrivals' && segments[2] === 'named-attendance') {
@@ -964,24 +968,26 @@ export async function PUT(
         return NextResponse.json({ error: 'Only Arrivals Admins can edit configuration.' }, { status: 403 });
       }
 
-      const { cutoff_time, vehicle_types, headcount_approval_required } = body;
+      const { cutoff_time, vehicle_types, headcount_approval_required, area1_bussing_enabled } = body;
       const oldConfig = await get("SELECT * FROM lfc_demo_arrivals_config WHERE id = 1");
 
       const updatedCutoff = cutoff_time || oldConfig.cutoff_time;
       const updatedVehicles = vehicle_types ? JSON.stringify(vehicle_types) : oldConfig.vehicle_types;
-      const updatedApproval = headcount_approval_required !== undefined ? parseInt(headcount_approval_required) : oldConfig.headcount_approval_required;
+      const updatedApproval = headcount_approval_required !== undefined ? (headcount_approval_required ? 1 : 0) : oldConfig.headcount_approval_required;
+      const updatedArea1Bussing = area1_bussing_enabled !== undefined ? (area1_bussing_enabled ? 1 : 0) : (oldConfig.area1_bussing_enabled ?? 1);
 
       await run(`
         UPDATE lfc_demo_arrivals_config 
-        SET cutoff_time = ?, vehicle_types = ?, headcount_approval_required = ?
+        SET cutoff_time = ?, vehicle_types = ?, headcount_approval_required = ?, area1_bussing_enabled = ?
         WHERE id = 1
-      `, [updatedCutoff, updatedVehicles, updatedApproval]);
+      `, [updatedCutoff, updatedVehicles, updatedApproval, updatedArea1Bussing]);
 
       const newConfig = await get("SELECT * FROM lfc_demo_arrivals_config WHERE id = 1");
       await addAuditLog(user.id, user.name, user.role, 'UPDATE', 'arrivals_config', 1, oldConfig, newConfig);
 
       return NextResponse.json(newConfig);
     }
+
 
     return NextResponse.json({ error: `Not Found: PUT ${path}` }, { status: 404 });
   } catch (error: any) {
